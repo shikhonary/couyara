@@ -8,12 +8,13 @@ import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, Pencil, Trash2, Loader2, MapPin, User, Shield,
-  Hash, Home, Banknote, CalendarDays,
+  Hash, Home, Banknote, CalendarDays, Layers,
 } from "lucide-react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "@/components/ui/dialog";
 import type { Tables } from "@/integrations/supabase/types";
+import { toBengaliNumber } from "@/lib/utils";
 
 type HoldingCard = Tables<"holding_cards">;
 
@@ -80,8 +81,9 @@ const ViewHolding = () => {
     { icon: Shield, label: "অভিভাবকের নাম", value: holding.guardian_name },
     { icon: Hash, label: "হোল্ডিং নং", value: holding.holding_no, badge: true },
     { icon: Home, label: "ওয়ার্ড নং", value: holding.ward_no, badge: true },
+    { icon: Layers, label: "ব্লক", value: holding.block || "—", badge: Boolean(holding.block) },
     { icon: MapPin, label: "গ্রাম/মহল্লা", value: holding.village },
-    { icon: Banknote, label: "করের পরিমাণ", value: `৳${Number(holding.tax).toLocaleString()}`, highlight: true },
+    { icon: Banknote, label: "করের পরিমাণ", value: `৳${toBengaliNumber(holding.tax)}`, highlight: true },
   ];
 
   return (
@@ -122,6 +124,11 @@ const ViewHolding = () => {
                 <Badge variant="outline" className="font-mono text-xs">
                   ওয়ার্ড {holding.ward_no}
                 </Badge>
+                {holding.block && (
+                  <Badge variant="outline" className="font-mono text-xs">
+                    ব্লক {holding.block}
+                  </Badge>
+                )}
               </div>
             </div>
           </div>

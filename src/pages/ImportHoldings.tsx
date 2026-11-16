@@ -16,6 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import * as XLSX from "xlsx";
+import { toBengaliNumber } from "@/lib/utils";
 
 const normalizeHeader = (value: string) =>
   value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
@@ -37,44 +38,74 @@ const parseTaxValue = (value: any): number => {
 };
 
 const HEADER_MAP: Record<string, string> = {
+  // Bengali Unicode
   [normalizeHeader("নাম")]: "name",
+  [normalizeHeader("কার্ডধারীর নাম")]: "name",
+  [normalizeHeader("মালিকের নাম")]: "name",
   [normalizeHeader("পিতা/স্বামীর নাম")]: "guardian_name",
+  [normalizeHeader("পিতার নাম")]: "guardian_name",
   [normalizeHeader("অভিভাবক")]: "guardian_name",
+  [normalizeHeader("অভিভাবকের নাম")]: "guardian_name",
   [normalizeHeader("হোল্ডিং নং")]: "holding_no",
+  [normalizeHeader("হোল্ডিং নম্বর")]: "holding_no",
   [normalizeHeader("হোল্ডিং")]: "holding_no",
   [normalizeHeader("ওয়ার্ড নং")]: "ward_no",
-  [normalizeHeader("ওয়ার্ড নং")]: "ward_no",
+  [normalizeHeader("ওয়ার্ড নম্বর")]: "ward_no",
   [normalizeHeader("ওয়ার্ড")]: "ward_no",
-  [normalizeHeader("ওয়ার্ড")]: "ward_no",
+  [normalizeHeader("ব্লক")]: "block",
+  [normalizeHeader("ব্লক নং")]: "block",
+  [normalizeHeader("ব্লক নম্বর")]: "block",
   [normalizeHeader("গ্রামের নাম")]: "village",
   [normalizeHeader("গ্রাম")]: "village",
+  [normalizeHeader("মহল্লা")]: "village",
+  [normalizeHeader("গ্রাম/মহল্লা")]: "village",
   [normalizeHeader("ধার্যকৃত বাৎসরিক কর")]: "tax",
+  [normalizeHeader("ধার্য্যকৃত কর")]: "tax",
+  [normalizeHeader("ধার্যকৃত কর")]: "tax",
   [normalizeHeader("কর")]: "tax",
   [normalizeHeader("টাকা")]: "tax",
   [normalizeHeader("ট্যাক্স")]: "tax",
+
+  // English
+  [normalizeHeader("name")]: "name",
+  [normalizeHeader("guardian name")]: "guardian_name",
+  [normalizeHeader("guardian_name")]: "guardian_name",
+  [normalizeHeader("father name")]: "guardian_name",
+  [normalizeHeader("father_name")]: "guardian_name",
+  [normalizeHeader("holding no")]: "holding_no",
+  [normalizeHeader("holding_no")]: "holding_no",
+  [normalizeHeader("holding")]: "holding_no",
+  [normalizeHeader("ward no")]: "ward_no",
+  [normalizeHeader("ward_no")]: "ward_no",
+  [normalizeHeader("ward")]: "ward_no",
+  [normalizeHeader("block")]: "block",
+  [normalizeHeader("block no")]: "block",
+  [normalizeHeader("block_no")]: "block",
+  [normalizeHeader("village")]: "village",
+  [normalizeHeader("tax")]: "tax",
   [normalizeHeader("taka")]: "tax",
   [normalizeHeader("amount")]: "tax",
+
+  // Bijoy (ANSI)
   [normalizeHeader("bvg")]: "name",
   [normalizeHeader("wcZv/¯^vgxi bvg")]: "guardian_name",
   [normalizeHeader("†nvwìs bs")]: "holding_no",
   [normalizeHeader("IqvW© bs")]: "ward_no",
+  [normalizeHeader("eøK")]: "block",
+  [normalizeHeader("eøK bs")]: "block",
   [normalizeHeader("MÖv‡gi bvg")]: "village",
   [normalizeHeader("avh©K…Z evrmwiK Ki")]: "tax",
-  [normalizeHeader("name")]: "name",
-  [normalizeHeader("guardian name")]: "guardian_name",
-  [normalizeHeader("holding no")]: "holding_no",
-  [normalizeHeader("ward no")]: "ward_no",
-  [normalizeHeader("village")]: "village",
-  [normalizeHeader("tax")]: "tax",
 };
 
-const POSITIONAL_FIELDS = ["name", "guardian_name", "holding_no", "ward_no", "village", "tax"];
+const POSITIONAL_FIELDS_6 = ["name", "guardian_name", "holding_no", "ward_no", "village", "tax"];
+const POSITIONAL_FIELDS_7 = ["name", "guardian_name", "holding_no", "ward_no", "block", "village", "tax"];
 
 interface HoldingRow {
   name: string;
   guardian_name: string;
   holding_no: string;
   ward_no: string;
+  block?: string | null;
   village: string;
   tax: number;
 }
@@ -114,7 +145,8 @@ const ImportHoldings = () => {
 
           if (!hasHeaderMatch) {
             const values = entries.map(([, value]) => value);
-            POSITIONAL_FIELDS.forEach((field, index) => {
+            const posFields = values.length >= 7 ? POSITIONAL_FIELDS_7 : POSITIONAL_FIELDS_6;
+            posFields.forEach((field, index) => {
               const current = result[field];
               if ((current === undefined || current === "") && index < values.length && values[index] != null) {
                 result[field] = field === "tax" ? parseTaxValue(values[index]) : String(values[index]).trim();
@@ -127,6 +159,7 @@ const ImportHoldings = () => {
             guardian_name: String(result.guardian_name ?? ""),
             holding_no: String(result.holding_no ?? ""),
             ward_no: String(result.ward_no ?? ""),
+            block: result.block ? String(result.block).trim() : null,
             village: String(result.village ?? ""),
             tax: Number(result.tax ?? 0),
           };
@@ -157,6 +190,7 @@ const ImportHoldings = () => {
           guardian_name: String(row.guardian_name ?? ""),
           holding_no: String(row.holding_no ?? ""),
           ward_no: String(row.ward_no ?? ""),
+          block: row.block ? String(row.block).trim() : null,
           village: String(row.village ?? ""),
           tax: parseTaxValue(row.tax),
         }));
@@ -177,8 +211,29 @@ const ImportHoldings = () => {
     if (!preview.length) return;
     setImporting(true);
     try {
-      const { error } = await supabase.from("holding_cards").insert(preview);
-      if (error) throw error;
+      const hasBlockData = preview.some((r) => r.block && r.block.trim() !== "");
+      const payload = preview.map((r) => {
+        const row: Record<string, unknown> = {
+          name: r.name,
+          guardian_name: r.guardian_name,
+          holding_no: r.holding_no,
+          ward_no: r.ward_no,
+          village: r.village,
+          tax: r.tax,
+        };
+        if (hasBlockData) {
+          row.block = r.block ? r.block.trim() : null;
+        }
+        return row;
+      });
+
+      const { error } = await supabase.from("holding_cards").insert(payload as any);
+      if (error) {
+        if (error.message?.includes("block") || (error as any).code === "PGRST204") {
+          throw new Error("Supabase ডাটাবেজে 'block' কলামটি এখনো তৈরি করা হয়নি। দয়া করে Supabase SQL Editor-এ চালান: ALTER TABLE public.holding_cards ADD COLUMN IF NOT EXISTS block TEXT;");
+        }
+        throw error;
+      }
       toast({ title: "সফল!", description: `${preview.length}টি হোল্ডিং কার্ড সফলভাবে ইম্পোর্ট হয়েছে।` });
       queryClient.invalidateQueries({ queryKey: ["holdings"] });
       queryClient.invalidateQueries({ queryKey: ["holdings-count"] });
@@ -304,6 +359,7 @@ const ImportHoldings = () => {
                     <TableHead>অভিভাবক</TableHead>
                     <TableHead>হোল্ডিং নং</TableHead>
                     <TableHead>ওয়ার্ড নং</TableHead>
+                    <TableHead>ব্লক</TableHead>
                     <TableHead>গ্রাম</TableHead>
                     <TableHead className="text-right">কর (৳)</TableHead>
                   </TableRow>
@@ -322,9 +378,12 @@ const ImportHoldings = () => {
                       <TableCell>
                         <Badge variant="secondary">{r.ward_no || "—"}</Badge>
                       </TableCell>
+                      <TableCell>
+                        {r.block ? <Badge variant="outline">{r.block}</Badge> : "—"}
+                      </TableCell>
                       <TableCell>{r.village}</TableCell>
                       <TableCell className="text-right font-mono">
-                        {r.tax.toLocaleString()}
+                        {toBengaliNumber(r.tax)}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -333,7 +392,7 @@ const ImportHoldings = () => {
             </div>
             <div className="flex items-center justify-between border-t px-6 py-4">
               <p className="text-sm text-muted-foreground">
-                মোট কর: <span className="font-semibold text-foreground">৳{preview.reduce((s, r) => s + r.tax, 0).toLocaleString()}</span>
+                মোট কর: <span className="font-semibold text-foreground">৳{toBengaliNumber(preview.reduce((s, r) => s + r.tax, 0))}</span>
               </p>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={clearPreview}>বাতিল</Button>

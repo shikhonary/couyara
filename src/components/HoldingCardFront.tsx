@@ -1,8 +1,9 @@
 import { QRCodeSVG } from "qrcode.react";
 import gobLogo from "@/assets/gob-logo.jpg";
-import unionLogo from "@/assets/union-logo.png";
+import unionLogo from "@/assets/union-logo.jpeg";
 import bdNationalEmblem from "@/assets/bd-national-emblem.png";
 import type { Tables } from "@/integrations/supabase/types";
+import { toBengaliNumber } from "@/lib/utils";
 
 type HoldingCardType = Tables<"holding_cards">;
 
@@ -30,11 +31,11 @@ export const CardFront = ({ holding, forExport = false }: { holding: HoldingCard
       {/* Header Section */}
       <div className="relative">
         {/* GOB Logo Left */}
-        <div className="absolute left-[-6px] top-[2px] w-14 h-14 flex items-center justify-center" style={{ zIndex: 2 }}>
+        <div className="absolute right-[-6px] top-[2px] w-14 h-14 flex items-center justify-center" style={{ zIndex: 2 }}>
           <img src={gobLogo} alt="সরকার" className="w-14 h-14 object-contain" />
         </div>
         {/* Union Logo Right */}
-        <div className="absolute right-[-6px] top-[2px] w-14 h-14 flex items-center justify-center" style={{ zIndex: 2 }}>
+        <div className="absolute left-[-6px] top-[2px] w-14 h-14 flex items-center justify-center" style={{ zIndex: 2 }}>
           <img src={unionLogo} alt="ইউনিয়ন পরিষদ" className="w-14 h-14 object-contain" />
         </div>
 
@@ -45,7 +46,7 @@ export const CardFront = ({ holding, forExport = false }: { holding: HoldingCard
               margin: 0,
               lineHeight: 1.1,
               fontSize: "9.5px",
-              color: "#000000",
+              color: "black",
               fontWeight: "bold",
               paddingTop: "2px",
               marginTop: "4px",
@@ -63,12 +64,12 @@ export const CardFront = ({ holding, forExport = false }: { holding: HoldingCard
               fontSize: "19px",
               fontWeight: "bold",
               color: "#e62224",
-              letterSpacing: "-0.5px",
+              letterSpacing: "1.2px",
               marginTop: "-10px",
               ...BENGALI_TEXT_STYLE,
             }}
           >
-            ১৩নং মন্দরী ইউনিয়ন পরিষদ
+            ফতুল্লা ইউনিয়ন পরিষদ
           </h1>
 
           {/* Sub-district & district */}
@@ -77,34 +78,14 @@ export const CardFront = ({ holding, forExport = false }: { holding: HoldingCard
               margin: 0,
               lineHeight: 1.05,
               fontSize: "9.5px",
-              color: "#343580",
+              color: "#35307eff",
               fontWeight: "bold",
               marginTop: "-15px",
               ...BENGALI_TEXT_STYLE,
             }}
           >
-            উপজেলা ঃ বানিয়াচং, জেলা ঃ হবিগঞ্জ।
+            ফতুল্লা, নারায়ণগঞ্জ।
           </p>
-
-          {/* "হোল্ডিং স্মার্ট কার্ড" badge */}
-          <div className="flex items-center justify-center gap-2 relative" style={{ marginTop: "1px" }}>
-            <span
-              style={{
-                display: "inline-block",
-                fontSize: "10px",
-                fontWeight: "bold",
-                color: "#0A804E",
-                border: "1.5px solid #e62224",
-                padding: "0px 10px",
-                backgroundColor: "#FFFFFF",
-                borderRadius: "4px",
-                marginTop: "-5px",
-                ...BENGALI_TEXT_STYLE,
-              }}
-            >
-              হোল্ডিং স্মার্ট কার্ড
-            </span>
-          </div>
         </div>
       </div>
 
@@ -127,87 +108,100 @@ export const CardFront = ({ holding, forExport = false }: { holding: HoldingCard
           <div className="flex-1 space-y-0">
 
             {/* নাম */}
-            <div className="flex items-center" style={{ ...BENGALI_TEXT_STYLE, marginBottom: "0px", marginTop: "-8px", lineHeight: 1.15 }}>
-              <span style={{ display: "inline-flex", fontSize: "16px", fontWeight: 700, color: "#5C2E87", whiteSpace: "nowrap", ...BENGALI_TEXT_STYLE }}>
-                <span>নাম</span>
+            <div className="flex items-center" style={{ ...BENGALI_TEXT_STYLE, marginBottom: "0px", marginTop: "-10px", lineHeight: 1.15 }}>
+              <span style={{ display: "inline-flex", fontSize: "13px", fontWeight: 700, color: "#000", whiteSpace: "nowrap", ...BENGALI_TEXT_STYLE }}>
+                <span style={{ width: "72px" }}>মালিকের নাম</span>
                 <span style={{ marginLeft: "4px", marginRight: "4px" }}>ঃ</span>
               </span>
-              <span style={{ fontSize: "15x", fontWeight: 700, color: "#000000", flex: 1, whiteSpace: "nowrap", letterSpacing: "-0.3px", ...BENGALI_TEXT_STYLE }}>
+              <span style={{ fontSize: "13px", fontWeight: 700, color: "#000000", flex: 1, whiteSpace: "nowrap", letterSpacing: "-0.3px", ...BENGALI_TEXT_STYLE }}>
                 {holding.name}
               </span>
             </div>
 
+            {/* পিতার নাম */}
+            <div className="flex items-center" style={{ ...BENGALI_TEXT_STYLE, marginBottom: "0px", marginTop: "-20px", lineHeight: 1.15 }}>
+              <span style={{ display: "inline-flex", fontSize: "13px", fontWeight: 700, color: "#038D4B", whiteSpace: "nowrap", ...BENGALI_TEXT_STYLE }}>
+                <span style={{ letterSpacing: "-1.5px", width: '72px' }}>পিতা/স্বামীর নাম</span>
+                <span style={{ marginLeft: "4px", marginRight: "4px" }}>ঃ</span>
+              </span>
+              <span style={{ fontSize: "13px", fontWeight: 700, color: "#038D4B", flex: 1, whiteSpace: "nowrap", letterSpacing: "-0.3px", ...BENGALI_TEXT_STYLE }}>
+                {holding.guardian_name}
+              </span>
+            </div>
+
             {/* হোল্ডিং নং */}
-            <div className="flex items-center" style={{ ...BENGALI_TEXT_STYLE, marginBottom: "0px", marginTop: "-18px", lineHeight: 1.15 }}>
-              <span style={{ display: "inline-flex", fontSize: "16px", fontWeight: 700, color: LABEL_COLOR, whiteSpace: "nowrap", width: "72px", ...BENGALI_TEXT_STYLE }}>
-                <span>হোল্ডিং নং</span>
+            <div className="flex items-center" style={{ ...BENGALI_TEXT_STYLE, marginBottom: "0px", marginTop: "-16px", lineHeight: 1 }}>
+              <span style={{ display: "inline-flex", fontSize: "13px", fontWeight: 700, color: "#E52123", whiteSpace: "nowrap", ...BENGALI_TEXT_STYLE }}>
+                <span style={{ width: '76px' }}>হোল্ডিং নং</span>
                 <span style={{ marginLeft: "auto", marginRight: "4px" }}>ঃ</span>
               </span>
-              <span style={{ fontSize: "16px", fontWeight: 700, color: VALUE_COLOR, flex: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", letterSpacing: "-0.3px", ...BENGALI_TEXT_STYLE }}>
+              <span style={{ fontSize: "13px", fontWeight: 700, color: "#E52123", flex: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", letterSpacing: "-0.3px", ...BENGALI_TEXT_STYLE }}>
                 {holding.holding_no}
               </span>
             </div>
 
             {/* ওয়ার্ড নং */}
-            <div className="flex items-center" style={{ ...BENGALI_TEXT_STYLE, marginBottom: "0px", marginTop: "-18px", lineHeight: 1.15 }}>
-              <span style={{ display: "inline-flex", fontSize: "16px", fontWeight: 700, color: LABEL_COLOR, whiteSpace: "nowrap", width: "72px", ...BENGALI_TEXT_STYLE }}>
-                <span>ওয়ার্ড নং</span>
+            <div className="flex items-center justify-between w-[62%]">
+              <div className="flex items-center" style={{ flexShrink: 0, ...BENGALI_TEXT_STYLE, marginBottom: "0px", marginTop: "-16px", lineHeight: 1.15 }}>
+                <span style={{ display: "inline-flex", fontSize: "13px", fontWeight: 700, color: "#2789A6", whiteSpace: "nowrap", ...BENGALI_TEXT_STYLE }}>
+                  <span style={{ width: '76px' }}>ওয়ার্ড নং</span>
+                  <span style={{ marginLeft: "auto", marginRight: "4px" }}>ঃ</span>
+                </span>
+                <span style={{ display: "inline-block", fontSize: "13px", fontWeight: 700, color: "#2789A6", whiteSpace: "nowrap", paddingRight: "6px", ...BENGALI_TEXT_STYLE }}>
+                  {holding.ward_no}
+                </span>
+              </div>
+              <div className="flex items-center justify-end" style={{ flexShrink: 0, ...BENGALI_TEXT_STYLE, marginBottom: "0px", marginTop: "-16px", lineHeight: 1.15 }}>
+                <span style={{ display: "inline-flex", fontSize: "13px", fontWeight: 700, color: "#BF1E7B", whiteSpace: "nowrap", ...BENGALI_TEXT_STYLE }}>
+                  <span>ব্লক</span>
+                  <span style={{ marginLeft: "4px", marginRight: "4px" }}>ঃ</span>
+                </span>
+                <span style={{ fontSize: "13px", fontWeight: 700, color: "#BF1E7B", whiteSpace: "nowrap", paddingRight: "4px", ...BENGALI_TEXT_STYLE }}>
+                  {holding.block || "—"}
+                </span>
+              </div>
+            </div>
+
+            {/* গ্রাম/মহল্লা */}
+            <div className="flex items-center" style={{ ...BENGALI_TEXT_STYLE, marginBottom: "0px", marginTop: "-16px", lineHeight: 1.15 }}>
+              <span style={{ display: "inline-flex", fontSize: "13px", fontWeight: 700, color: "#2F3388", whiteSpace: "nowrap", ...BENGALI_TEXT_STYLE }}>
+                <span style={{ width: '76px' }}>গ্রাম/মহল্লা</span>
                 <span style={{ marginLeft: "auto", marginRight: "4px" }}>ঃ</span>
               </span>
-              <span style={{ fontSize: "16px", fontWeight: 700, color: VALUE_COLOR, flex: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", letterSpacing: "-0.3px", ...BENGALI_TEXT_STYLE }}>
+              <span style={{ fontSize: "13px", fontWeight: 700, color: "#2F3388", flex: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", letterSpacing: "-0.3px", ...BENGALI_TEXT_STYLE }}>
                 {holding.village}
               </span>
             </div>
 
             {/* গ্রাম/মহল্লা */}
-            <div className="flex items-center" style={{ ...BENGALI_TEXT_STYLE, marginBottom: "0px", marginTop: "-18px", lineHeight: 1.15 }}>
-              <span style={{ display: "inline-flex", fontSize: "16px", fontWeight: 700, color: LABEL_COLOR, whiteSpace: "nowrap", width: "72px", ...BENGALI_TEXT_STYLE }}>
-                <span>গ্রাম/মহল্লা</span>
+            <div className="flex items-center" style={{ ...BENGALI_TEXT_STYLE, marginBottom: "0px", marginTop: "-16px", lineHeight: 1.15 }}>
+              <span style={{ display: "inline-flex", fontSize: "13px", fontWeight: 700, color: "#942E5B", whiteSpace: "nowrap", ...BENGALI_TEXT_STYLE }}>
+                <span style={{ width: '76px' }}>ধার্য্যকৃত কর</span>
                 <span style={{ marginLeft: "auto", marginRight: "4px" }}>ঃ</span>
               </span>
-              <span style={{ fontSize: "16px", fontWeight: 700, color: VALUE_COLOR, flex: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", letterSpacing: "-0.3px", ...BENGALI_TEXT_STYLE }}>
-                {holding.ward_no}
+              <span style={{ fontSize: "13px", fontWeight: 700, color: "#942E5B", flex: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", letterSpacing: "-0.3px", paddingRight: "4px", ...BENGALI_TEXT_STYLE }}>
+                {toBengaliNumber(holding.tax)}/-
               </span>
             </div>
           </div>
 
           {/* Right: QR code */}
-          <div style={{ zIndex: 2, flexShrink: 0, marginRight: "-4px", marginTop: "2px" }} className="z-100">
+          <div style={{ zIndex: 2, flexShrink: 0, position: "absolute", bottom: "-6px", right: "-12px" }} className="z-100">
             <QRCodeSVG
               value={[
-                "১৩নং মন্দরী ইউনিয়ন পরিষদ",
-                `মালিক- ${holding.name}`,
-                `হোল্ডিং- ${holding.holding_no}`,
-                `ওয়ার্ড- ${holding.village}`,
-                `এলাকা- ${holding.ward_no}`,
-                `ধার্য্যকৃত ট্যাক্সঃ ${holding.tax}/-`,
+                `নাম: ${holding.name}`,
+                `পিতা/স্বামী: ${holding.guardian_name}`,
+                `হোল্ডিং: ${holding.holding_no} (ওয়ার্ড: ${holding.ward_no}${holding.block ? `, ব্লক: ${holding.block}` : ""})`,
+                `গ্রাম: ${holding.village}`,
+                `কর: ${toBengaliNumber(holding.tax)}/-`,
               ].join("\n")}
-              size={88}
-              level="M"
+              size={120}
+              level="L"
+              includeMargin={true}
               fgColor="#000000"
-              bgColor="transparent"
+              bgColor="#FFFFFF"
             />
           </div>
-        </div>
-
-        {/* Bottom tax reminder text */}
-        <div
-          style={{
-            position: "absolute",
-            bottom: "0px",
-            left: "-4px",
-            right: "-4px",
-            textAlign: "center",
-            fontSize: "14px",
-            fontWeight: "bold",
-            letterSpacing: "2px",
-            ...BENGALI_TEXT_STYLE,
-            paddingTop: "1px",
-            lineHeight: 1.2,
-            color: "#962954"
-          }}
-        >
-          * নিয়মিত ইউপি কর (ট্যাক্স) পরিশোধ করুন *
         </div>
       </div>
     </div>

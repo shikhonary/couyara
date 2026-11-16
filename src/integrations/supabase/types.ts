@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       holding_cards: {
         Row: {
+          block: string | null
           created_at: string
           guardian_name: string
           holding_no: string
@@ -28,6 +29,7 @@ export type Database = {
           ward_no: string
         }
         Insert: {
+          block?: string | null
           created_at?: string
           guardian_name: string
           holding_no: string
@@ -40,6 +42,7 @@ export type Database = {
           ward_no: string
         }
         Update: {
+          block?: string | null
           created_at?: string
           guardian_name?: string
           holding_no?: string

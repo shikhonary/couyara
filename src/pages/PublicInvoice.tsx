@@ -11,6 +11,7 @@ import solaimanLipiEmbeddedCss from "@/styles/solaimanLipiEmbedded.css?raw";
 import { toPng } from "html-to-image";
 import { jsPDF } from "jspdf";
 import { Button } from "@/components/ui/button";
+import { toBengaliNumber } from "@/lib/utils";
 
 type HoldingCardType = Tables<"holding_cards">;
 
@@ -188,6 +189,7 @@ const PublicInvoice = () => {
                 <InvoiceRow label="অভিভাবক" value={holding.guardian_name} />
                 <InvoiceRow label="হোল্ডিং নং" value={holding.holding_no} />
                 <InvoiceRow label="ওয়ার্ড নং" value={holding.ward_no} />
+                {holding.block && <InvoiceRow label="ব্লক" value={holding.block} />}
                 <InvoiceRow label="গ্রাম/মহল্লা" value={holding.village} />
               </div>
             </div>
@@ -195,7 +197,7 @@ const PublicInvoice = () => {
             {/* Tax section */}
             <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-center">
               <p className="text-xs text-emerald-600">বার্ষিক কর (ট্যাক্স)</p>
-              <p className="text-2xl font-bold text-emerald-800">৳{Number(holding.tax).toLocaleString()}</p>
+              <p className="text-2xl font-bold text-emerald-800">৳{toBengaliNumber(holding.tax)}</p>
             </div>
 
             <p className="mt-4 text-center text-[10px] text-muted-foreground">

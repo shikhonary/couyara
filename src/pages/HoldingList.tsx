@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { Tables } from "@/integrations/supabase/types";
+import { toBengaliNumber } from "@/lib/utils";
 import { useDownloadAllCards } from "@/hooks/useDownloadAllCards";
 
 type HoldingCard = Tables<"holding_cards">;
@@ -96,7 +97,7 @@ const HoldingList = () => {
   const filtered = useMemo(() => {
     if (!holdings) return [];
     return holdings.filter((h) => {
-      const matchSearch = !search || [h.name, h.guardian_name, h.holding_no, h.village]
+      const matchSearch = !search || [h.name, h.guardian_name, h.holding_no, h.village, h.block]
         .some((v) => v?.toLowerCase().includes(search.toLowerCase()));
       const matchWard = wardFilter === "all" || h.ward_no === wardFilter;
       const matchVillage = !villageFilter || h.village?.toLowerCase().includes(villageFilter.toLowerCase());
@@ -118,7 +119,7 @@ const HoldingList = () => {
     { label: "মোট হোল্ডিং", value: filtered.length, icon: LayoutDashboard, color: "text-primary" },
     { label: "ওয়ার্ড", value: uniqueWards, icon: MapPin, color: "text-blue-600" },
     { label: "গ্রাম", value: uniqueVillages, icon: Users, color: "text-emerald-600" },
-    { label: "মোট কর", value: `৳${totalTax.toLocaleString()}`, icon: Banknote, color: "text-amber-600" },
+    { label: "মোট কর", value: `৳${toBengaliNumber(totalTax)}`, icon: Banknote, color: "text-amber-600" },
   ];
 
   return (
@@ -339,18 +340,22 @@ const HoldingList = () => {
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
-                <div className="grid grid-cols-3 gap-2 px-4 pb-3">
-                   <div className="rounded-md bg-muted/50 px-2.5 py-1.5 text-center">
+                <div className="grid grid-cols-4 gap-1.5 px-4 pb-3">
+                   <div className="rounded-md bg-muted/50 px-2 py-1.5 text-center">
                     <p className="text-[10px] uppercase tracking-wider text-muted-foreground">হোল্ডিং</p>
-                    <p className="text-sm font-semibold text-foreground">{h.holding_no}</p>
+                    <p className="text-sm font-semibold text-foreground truncate">{h.holding_no}</p>
                   </div>
-                  <div className="rounded-md bg-muted/50 px-2.5 py-1.5 text-center">
+                  <div className="rounded-md bg-muted/50 px-2 py-1.5 text-center">
                     <p className="text-[10px] uppercase tracking-wider text-muted-foreground">ওয়ার্ড</p>
                     <p className="text-sm font-semibold text-foreground">{h.ward_no}</p>
                   </div>
-                  <div className="rounded-md bg-muted/50 px-2.5 py-1.5 text-center">
+                  <div className="rounded-md bg-muted/50 px-2 py-1.5 text-center">
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">ব্লক</p>
+                    <p className="text-sm font-semibold text-foreground truncate">{h.block || "—"}</p>
+                  </div>
+                  <div className="rounded-md bg-muted/50 px-2 py-1.5 text-center">
                     <p className="text-[10px] uppercase tracking-wider text-muted-foreground">কর</p>
-                    <p className="text-sm font-semibold text-primary">৳{Number(h.tax).toLocaleString()}</p>
+                    <p className="text-sm font-semibold text-primary">৳{toBengaliNumber(h.tax)}</p>
                   </div>
                 </div>
                 <div className="border-t px-4 py-2 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -373,6 +378,7 @@ const HoldingList = () => {
                       <TableHead>অভিভাবক</TableHead>
                       <TableHead>হোল্ডিং</TableHead>
                       <TableHead>ওয়ার্ড</TableHead>
+                      <TableHead>ব্লক</TableHead>
                       <TableHead>গ্রাম</TableHead>
                       <TableHead className="text-right">কর (৳)</TableHead>
                       <TableHead className="w-12 text-center">অ্যাকশন</TableHead>
@@ -386,8 +392,9 @@ const HoldingList = () => {
                         <TableCell>{h.guardian_name}</TableCell>
                         <TableCell><Badge variant="outline">{h.holding_no}</Badge></TableCell>
                         <TableCell><Badge variant="secondary">{h.ward_no}</Badge></TableCell>
+                        <TableCell>{h.block ? <Badge variant="outline">{h.block}</Badge> : <span className="text-muted-foreground">—</span>}</TableCell>
                         <TableCell>{h.village}</TableCell>
-                        <TableCell className="text-right font-mono">{Number(h.tax).toLocaleString()}</TableCell>
+                        <TableCell className="text-right font-mono">{toBengaliNumber(h.tax)}</TableCell>
                         <TableCell className="text-center">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>

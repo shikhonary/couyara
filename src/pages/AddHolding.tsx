@@ -16,6 +16,7 @@ const AddHolding = () => {
     name: "",
     guardian_name: "",
     ward_no: "",
+    block: "",
     holding_no: "",
     village: "",
     tax: "",
@@ -29,14 +30,18 @@ const AddHolding = () => {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const { error } = await supabase.from("holding_cards").insert({
-        name: form.name,
-        guardian_name: form.guardian_name,
-        ward_no: form.ward_no,
-        holding_no: form.holding_no,
-        village: form.village,
+      const insertData: Record<string, unknown> = {
+        name: form.name.trim(),
+        guardian_name: form.guardian_name.trim(),
+        ward_no: form.ward_no.trim(),
+        holding_no: form.holding_no.trim(),
+        village: form.village.trim(),
         tax: Number(form.tax) || 0,
-      });
+      };
+      if (form.block && form.block.trim()) {
+        insertData.block = form.block.trim();
+      }
+      const { error } = await supabase.from("holding_cards").insert(insertData as any);
       if (error) throw error;
       toast({ title: "সফল!", description: "হোল্ডিং কার্ড সফলভাবে যোগ হয়েছে।" });
       navigate("/holdings");
@@ -50,8 +55,9 @@ const AddHolding = () => {
   const fields = [
     { name: "name", label: "নাম", type: "text", placeholder: "কার্ডধারীর নাম" },
     { name: "guardian_name", label: "অভিভাবকের নাম", type: "text", placeholder: "পিতা/অভিভাবকের নাম" },
-    { name: "ward_no", label: "ওয়ার্ড নং", type: "text", placeholder: "ওয়ার্ড নম্বর" },
-    { name: "holding_no", label: "হোল্ডিং নং", type: "text", placeholder: "হোল্ডিং নম্বর" },
+    { name: "ward_no", label: "ওয়ার্ড নং", type: "text", placeholder: "ওয়ার্ড নম্বর", required: true },
+    { name: "block", label: "ব্লক (ঐচ্ছিক)", type: "text", placeholder: "ব্লক (যদি থাকে)", required: false },
+    { name: "holding_no", label: "হোল্ডিং নং", type: "text", placeholder: "হোল্ডিং নম্বর", required: true },
     { name: "village", label: "গ্রাম/মহল্লা", type: "text", placeholder: "গ্রামের নাম" },
     { name: "tax", label: "কর (৳)", type: "number", placeholder: "করের পরিমাণ" },
   ];
@@ -75,7 +81,7 @@ const AddHolding = () => {
                   placeholder={field.placeholder}
                   value={form[field.name as keyof typeof form]}
                   onChange={handleChange}
-                  required
+                  required={field.required ?? true}
                 />
               </div>
             ))}

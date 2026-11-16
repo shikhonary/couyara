@@ -15,6 +15,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
+import { toBengaliNumber } from "@/lib/utils";
 import {
   BarChart,
   Bar,
@@ -96,7 +97,7 @@ const Index = () => {
     },
     {
       label: "মোট কর",
-      value: `৳${stats.totalTax.toLocaleString()}`,
+      value: `৳${toBengaliNumber(stats.totalTax)}`,
       icon: Banknote,
       gradient: "from-amber-500/10 to-amber-500/5",
       iconColor: "text-amber-600",
@@ -301,12 +302,12 @@ const Index = () => {
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-foreground">{h.name}</p>
                       <p className="text-xs text-muted-foreground">
-                        ওয়ার্ড {h.ward_no} • {h.village}
+                        ওয়ার্ড {h.ward_no}{h.block ? ` • ব্লক ${h.block}` : ""} • {h.village}
                       </p>
                     </div>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="text-sm font-semibold text-foreground">৳{Number(h.tax).toLocaleString()}</p>
+                    <p className="text-sm font-semibold text-foreground">৳{toBengaliNumber(h.tax)}</p>
                     <p className="text-[10px] text-muted-foreground">#{h.holding_no}</p>
                   </div>
                 </Link>
