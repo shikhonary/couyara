@@ -110,6 +110,28 @@ interface HoldingRow {
   tax: number;
 }
 
+const expandMergedCells = (sheet: XLSX.WorkSheet) => {
+  const merges = sheet["!merges"];
+  if (!merges?.length) return;
+
+  for (const merge of merges) {
+    // Propagate vertically merged cells (e.g. shared holding name/no across rows)
+    if (merge.e.r <= merge.s.r) continue;
+    const startRef = XLSX.utils.encode_cell(merge.s);
+    const startCell = sheet[startRef];
+    if (!startCell) continue;
+
+    for (let r = merge.s.r; r <= merge.e.r; r++) {
+      for (let c = merge.s.c; c <= merge.e.c; c++) {
+        const ref = XLSX.utils.encode_cell({ r, c });
+        if (!sheet[ref]) {
+          sheet[ref] = { ...startCell };
+        }
+      }
+    }
+  }
+};
+
 const ImportHoldings = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -128,6 +150,7 @@ const ImportHoldings = () => {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
         const workbook = XLSX.read(data, { type: "array" });
         const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        expandMergedCells(sheet);
         const jsonData = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet);
 
         const mapped: HoldingRow[] = jsonData.map((row) => {
@@ -165,7 +188,7 @@ const ImportHoldings = () => {
           };
         });
 
-        const valid = mapped.filter((r) => r.name && r.holding_no);
+        const valid = mapped.filter((r) => r.name || r.holding_no);
         if (!valid.length) {
                     toast({ title: "ত্রুটি", description: "সঠিক সারি পাওয়া যায়নি। কলাম হেডার চেক করুন।", variant: "destructive" });
           return;
@@ -194,7 +217,7 @@ const ImportHoldings = () => {
           village: String(row.village ?? ""),
           tax: parseTaxValue(row.tax),
         }));
-        const valid = mapped.filter((r) => r.name && r.holding_no);
+        const valid = mapped.filter((r) => r.name || r.holding_no);
         if (!valid.length) {
           toast({ title: "ত্রুটি", description: "সঠিক ডেটা পাওয়া যায়নি। JSON ফরম্যাট চেক করুন।", variant: "destructive" });
           return;
@@ -373,7 +396,7 @@ const ImportHoldings = () => {
                       <TableCell className="font-medium">{r.name}</TableCell>
                       <TableCell>{r.guardian_name}</TableCell>
                       <TableCell>
-                        <Badge variant="outline">{r.holding_no}</Badge>
+                        <Badge variant="outline">{r.holding_no || "—"}</Badge>
                       </TableCell>
                       <TableCell>
                         <Badge variant="secondary">{r.ward_no || "—"}</Badge>
