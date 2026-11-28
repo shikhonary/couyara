@@ -5,6 +5,7 @@ import JSZip from "jszip";
 import jsPDF from "jspdf";
 import { CardFront } from "@/components/HoldingCardFront";
 import type { Tables } from "@/integrations/supabase/types";
+import { useToast } from "@/hooks/use-toast";
 import gobLogo from "@/assets/gob-logo.jpg";
 import unionLogo from "@/assets/union-logo.jpeg";
 import bdMap from "@/assets/bd-map-watermark.png";
@@ -50,6 +51,31 @@ const ensureFont = async () => {
   await document.fonts.ready;
 };
 
+const sanitizeFilenamePart = (str: string | null | undefined): string => {
+  if (!str) return "";
+  return String(str)
+    // Replace slashes with hyphens so JSZip NEVER creates subfolders/directories
+    .replace(/[\\/]/g, "-")
+    // Remove characters that are illegal in Windows/macOS/Linux filenames
+    .replace(/[:*?"<>|]/g, "")
+    // Normalize whitespace
+    .replace(/\s+/g, " ")
+    .trim();
+};
+
+const getSafeBaseName = (holding: HoldingCard, index: number): string => {
+  const cleanHolding = sanitizeFilenamePart(holding.holding_no);
+  const cleanName = sanitizeFilenamePart(holding.name);
+
+  let base = [cleanHolding, cleanName].filter(Boolean).join("-");
+  base = base.replace(/-+/g, "-").replace(/^[-.]+/, "").replace(/[-.]+$/, "").trim();
+
+  if (!base) {
+    base = `card-${index + 1}`;
+  }
+  return base;
+};
+
 const renderCardToDataUrl = async (holding: HoldingCard): Promise<string> => {
   const container = document.createElement("div");
   container.style.position = "fixed";
@@ -61,16 +87,14 @@ const renderCardToDataUrl = async (holding: HoldingCard): Promise<string> => {
   const root = createRoot(container);
   root.render(<CardFront holding={holding} forExport />);
 
-  await new Promise((r) => setTimeout(r, 500));
-
-  const cardEl = container.firstElementChild as HTMLElement;
-  if (!cardEl) {
-    root.unmount();
-    container.remove();
-    throw new Error("Card element not found");
-  }
-
   try {
+    await new Promise((r) => setTimeout(r, 350));
+
+    const cardEl = container.firstElementChild as HTMLElement;
+    if (!cardEl) {
+      throw new Error("Card element not found");
+    }
+
     const css = await getSolaimanCss();
     const dataUrl = await toPng(cardEl, {
       pixelRatio: 3,
@@ -86,6 +110,7 @@ const renderCardToDataUrl = async (holding: HoldingCard): Promise<string> => {
 };
 
 export const useDownloadAllCards = () => {
+  const { toast } = useToast();
   const [downloading, setDownloading] = useState(false);
   const [progress, setProgress] = useState({ current: 0, total: 0 });
 
@@ -101,16 +126,37 @@ export const useDownloadAllCards = () => {
       const zip = new JSZip();
       const cardW = 3.3 * 25.4; // mm
       const cardH = 2.05 * 25.4; // mm
+      const usedNames = new Map<string, number>();
 
       for (let i = 0; i < holdings.length; i++) {
         setProgress({ current: i + 1, total: holdings.length });
-        const dataUrl = await renderCardToDataUrl(holdings[i]);
+        let dataUrl: string;
+        try {
+          dataUrl = await renderCardToDataUrl(holdings[i]);
+        } catch (renderErr) {
+          console.warn(`Retry render for holding index ${i}:`, renderErr);
+          await new Promise((r) => setTimeout(r, 400));
+          dataUrl = await renderCardToDataUrl(holdings[i]);
+        }
 
         const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: [cardW, cardH] });
         pdf.addImage(dataUrl, "PNG", 0, 0, cardW, cardH);
 
         const pdfBlob = pdf.output("arraybuffer");
-        const fileName = `${holdings[i].holding_no}-${holdings[i].name}.pdf`;
+
+        const baseName = getSafeBaseName(holdings[i], i);
+        const lookupKey = baseName.toLowerCase();
+
+        let fileName: string;
+        if (usedNames.has(lookupKey)) {
+          const count = usedNames.get(lookupKey)! + 1;
+          usedNames.set(lookupKey, count);
+          fileName = `${baseName} (${count}).pdf`;
+        } else {
+          usedNames.set(lookupKey, 1);
+          fileName = `${baseName}.pdf`;
+        }
+
         zip.file(fileName, pdfBlob);
       }
 
@@ -121,14 +167,24 @@ export const useDownloadAllCards = () => {
       a.download = "holding-cards.zip";
       a.click();
       URL.revokeObjectURL(url);
+
+      toast({
+        title: "সফল!",
+        description: `${holdings.length}টি হোল্ডিং কার্ড সফলভাবে ডাউনলোড হয়েছে।`,
+      });
     } catch (err) {
       console.error("Download all failed:", err);
+      toast({
+        title: "ত্রুটি",
+        description: "কার্ড ডাউনলোড করতে সমস্যা হয়েছে।",
+        variant: "destructive",
+      });
       throw err;
     } finally {
       setDownloading(false);
       setProgress({ current: 0, total: 0 });
     }
-  }, []);
+  }, [toast]);
 
   return { downloadAll, downloading, progress };
 };

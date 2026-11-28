@@ -144,8 +144,9 @@ const HoldingCardView = () => {
       ctx.drawImage(frontImg, frontX, padding);
       ctx.drawImage(backImg, backX, padding + frontImg.height + gap);
 
+      const safeHoldingNo = String(holding.holding_no || "").replace(/[\\/:*?"<>|]/g, "-").trim() || "card";
       const link = document.createElement("a");
-      link.download = `holding-card-${holding.holding_no}.jpg`;
+      link.download = `holding-card-${safeHoldingNo}.jpg`;
       link.href = canvas.toDataURL("image/jpeg", 0.95);
       link.click();
 

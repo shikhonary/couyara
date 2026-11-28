@@ -134,7 +134,7 @@ const HoldingList = () => {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => downloadAll(paginated)}
+            onClick={() => downloadAll(filtered)}
             disabled={downloadingAll || !filtered.length}
           >
             {downloadingAll ? (
@@ -144,7 +144,7 @@ const HoldingList = () => {
               </>
             ) : (
               <>
-                <Download className="mr-2 h-4 w-4" /> সব ডাউনলোড
+                <Download className="mr-2 h-4 w-4" /> সব ডাউনলোড ({toBengaliNumber(filtered.length)})
               </>
             )}
           </Button>
